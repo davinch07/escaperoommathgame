@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Escape Room Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe Print', 'Kristen ITC', 'Verdana', sans-serif;
+           background: url("img.jpg") no-repeat center center / cover;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .room-info {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .room-number {
+            font-size: 2em;
+            color: #764ba2;
+            font-weight: bold;
+        }
+
+        .timer {
+            font-size: 1.8em;
+            color: #667eea;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .timer.warning {
+            color: #ff6b6b;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .question-container {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .question {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .answer-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .feedback {
+            text-align: center;
+            margin: 15px 0;
+            font-size: 1.2em;
+            font-weight: bold;
+            min-height: 30px;
+        }
+
+        .correct {
+            color: #28a745;
+        }
+
+        .incorrect {
+            color: #dc3545;
+        }
+
+        .question-progress {
+            text-align: center;
+            color: #666;
+            margin: 10px 0;
+        }
+
+        .start-screen, .end-screen {
+            text-align: center;
+        }
+
+        .start-screen h2, .end-screen h2 {
+            color: #764ba2;
+            margin: 20px 0;
+        }
+
+        .start-screen p, .end-screen p {
+            font-size: 1.2em;
+            color: #555;
+            margin: 15px 0;
+            line-height: 1.6;
+        }
+
+        .celebration {
+            font-size: 4em;
+            margin: 20px 0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .stats {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .stats p {
+            margin: 10px 0;
+            font-size: 1.1em;
+        }
+
+        .door-animation {
+            font-size: 3em;
+            text-align: center;
+            margin: 20px 0;
+            animation: doorOpen 1s ease;
+        }
+
+        @keyframes doorOpen {
+            0% { transform: scaleX(1); }
+            50% { transform: scaleX(0.5); }
+            100% { transform: scaleX(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚪 Math Escape Room Adventure 🎓</h1>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="start-screen">
+            <h2>Welcome, Young Mathematician!</h2>
+            <p>You are trapped in a mysterious building with 10 rooms. To escape each room and reach your friends outside, you must solve 5 math questions correctly!</p>
+            <p>🎯 Answer all 5 questions in each room to unlock the door</p>
+            <p>🏆 Complete all 10 rooms to escape and celebrate!</p>
+            <button class="btn" onclick="startGame()">Start Adventure!</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="hidden">
+            <div class="room-info">
+                <div class="room-number">Room <span id="roomNumber">1</span> of 10</div>
+                <div class="timer" id="timer">⏱️ Time: 3:00</div>
+                <div class="question-progress">Question <span id="currentQuestion">1</span> of 5</div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%">
+                    <span id="progressText">0%</span>
+                </div>
+            </div>
+
+            <div class="question-container">
+                <div class="question" id="question"></div>
+                <input type="number" id="answerInput" class="answer-input" placeholder="Enter your answer" onkeypress="handleEnter(event)">
+                <button class="btn" onclick="checkAnswer()">Submit Answer</button>
+                <div class="feedback" id="feedback"></div>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="endScreen" class="hidden end-screen">
+            <div class="celebration">🎉🎊🥳</div>
+            <h2>Congratulations! You Escaped!</h2>
+            <p>You've successfully solved all the math challenges and escaped from all 10 rooms!</p>
+            <div class="stats" id="stats"></div>
+            <p>Now go outside and play with your friends! 🎮⚽🎨</p>
+            <button class="btn" onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        let currentRoom = 1;
+        let currentQuestionIndex = 0;
+        let correctAnswers = 0;
+        let totalQuestions = 0;
+        let roomQuestions = [];
+        let startTime;
+        let roomCorrectCount = 0;
+        let timerInterval;
+        let timeRemaining;
+
+        const roomThemes = [
+            { name: "Addition Adventure", type: "addition", time: 180 }, // 3 minutes
+            { name: "Subtraction Station", type: "subtraction", time: 300 }, // 5 minutes
+            { name: "Multiplication Mansion", type: "multiplication", time: 360 }, // 6 minutes
+            { name: "Division Den", type: "division", time: 420 }, // 7 minutes
+            { name: "Mixed Math Mystery", type: "mixed", time: 480 }, // 8 minutes
+            { name: "Number Pattern Palace", type: "patterns", time: 300 }, // 5 minutes
+            { name: "Word Problem Workshop", type: "word_problems", time: 420 }, // 7 minutes
+            { name: "Fraction Fun Room", type: "fractions", time: 480 }, // 8 minutes
+            { name: "Time Challenge Chamber", type: "time", time: 360 }, // 6 minutes
+            { name: "Final Challenge Hall", type: "challenge", time: 600 } // 10 minutes
+        ];
+
+        function generateQuestion(type, difficulty) {
+            let question, answer;
+            const level = Math.min(difficulty, 3);
+
+            switch(type) {
+                case "addition":
+                    const add1 = Math.floor(Math.random() * (20 * level)) + 1;
+                    const add2 = Math.floor(Math.random() * (20 * level)) + 1;
+                    question = `${add1} + ${add2} = ?`;
+                    answer = add1 + add2;
+                    break;
+
+                case "subtraction":
+                    const sub1 = Math.floor(Math.random() * (30 * level)) + 10;
+                    const sub2 = Math.floor(Math.random() * sub1) + 1;
+                    question = `${sub1} - ${sub2} = ?`;
+                    answer = sub1 - sub2;
+                    break;
+
+                case "multiplication":
+                    const mult1 = Math.floor(Math.random() * 10) + 2;
+                    const mult2 = Math.floor(Math.random() * 10) + 2;
+                    question = `${mult1} × ${mult2} = ?`;
+                    answer = mult1 * mult2;
+                    break;
+
+                case "division":
+                    const divisor = Math.floor(Math.random() * 9) + 2;
+                    const quotient = Math.floor(Math.random() * 10) + 2;
+                    const dividend = divisor * quotient;
+                    question = `${dividend} ÷ ${divisor} = ?`;
+                    answer = quotient;
+                    break;
+
+                case "mixed":
+                    const types = ["addition", "subtraction", "multiplication"];
+                    const randomType = types[Math.floor(Math.random() * types.length)];
+                    return generateQuestion(randomType, difficulty);
+
+                case "patterns":
+                    const start = Math.floor(Math.random() * 10) + 1;
+                    const step = Math.floor(Math.random() * 5) + 2;
+                    const seq = [start, start + step, start + 2*step, start + 3*step];
+                    question = `What comes next? ${seq.join(", ")}, ?`;
+                    answer = start + 4*step;
+                    break;
+
+                case "word_problems":
+                    const problems = [
+                        { q: "Sarah has 5 apples. Her friend gives her 3 more. How many apples does she have now?", a: 8 },
+                        { q: "There are 12 birds on a tree. 4 fly away. How many birds are left?", a: 8 },
+                        { q: "A box has 3 rows of cookies with 4 cookies in each row. How many cookies in total?", a: 12 },
+                        { q: "Tom has 15 candies. He shares them equally with 2 friends (3 people total). How many does each person get?", a: 5 },
+                        { q: "A toy costs 7 dollars. You have 20 dollars. How much money will you have left?", a: 13 }
+                    ];
+                    const prob = problems[Math.floor(Math.random() * problems.length)];
+                    question = prob.q;
+                    answer = prob.a;
+                    break;
+
+                case "fractions":
+                    const frac1 = Math.floor(Math.random() * 4) + 1;
+                    const frac2 = Math.floor(Math.random() * 4) + 1;
+                    question = `${frac1}/2 + ${frac2}/2 = ?/2 (Enter the numerator only)`;
+                    answer = frac1 + frac2;
+                    break;
+
+                case "time":
+                    const hours = Math.floor(Math.random() * 12) + 1;
+                    const addHours = Math.floor(Math.random() * 3) + 1;
+                    question = `It's ${hours} o'clock. What time will it be in ${addHours} hours? (Enter hour only, 1-12)`;
+                    answer = ((hours + addHours - 1) % 12) + 1;
+                    break;
+
+                case "challenge":
+                    const allTypes = ["addition", "subtraction", "multiplication", "division"];
+                    const challengeType = allTypes[Math.floor(Math.random() * allTypes.length)];
+                    return generateQuestion(challengeType, difficulty + 1);
+            }
+
+            return { question, answer };
+        }
+
+        function generateRoomQuestions(roomNum) {
+            const theme = roomThemes[roomNum - 1];
+            const questions = [];
+            for (let i = 0; i < 5; i++) {
+                questions.push(generateQuestion(theme.type, roomNum));
+            }
+            return questions;
+        }
+
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            currentRoom = 1;
+            currentQuestionIndex = 0;
+            correctAnswers = 0;
+            totalQuestions = 0;
+            startTime = Date.now();
+            loadRoom();
+        }
+
+        function loadRoom() {
+            roomQuestions = generateRoomQuestions(currentRoom);
+            currentQuestionIndex = 0;
+            roomCorrectCount = 0;
+            document.getElementById('roomNumber').textContent = currentRoom;
+            startTimer();
+            displayQuestion();
+        }
+
+        function startTimer() {
+            // Clear any existing timer
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+
+            // Get time limit for current room
+            timeRemaining = roomThemes[currentRoom - 1].time;
+            updateTimerDisplay();
+
+            // Start countdown
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+
+                // Add warning class when under 30 seconds
+                const timerElement = document.getElementById('timer');
+                if (timeRemaining <= 30 && timerElement) {
+                    timerElement.classList.add('warning');
+                }
+
+                // Time's up!
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    showTimeUp();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            const timerElement = document.getElementById('timer');
+            if (timerElement) {
+                timerElement.textContent = `⏱️ Time: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function displayQuestion() {
+            const q = roomQuestions[currentQuestionIndex];
+            document.getElementById('question').textContent = q.question;
+            document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+            document.getElementById('answerInput').value = '';
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('answerInput').focus();
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const totalRooms = 10;
+            const questionsPerRoom = 5;
+            const completedQuestions = (currentRoom - 1) * questionsPerRoom + currentQuestionIndex;
+            const totalPossibleQuestions = totalRooms * questionsPerRoom;
+            const percentage = Math.round((completedQuestions / totalPossibleQuestions) * 100);
+            
+            document.getElementById('progressFill').style.width = percentage + '%';
+            document.getElementById('progressText').textContent = percentage + '%';
+        }
+
+        function checkAnswer() {
+            const userAnswer = parseInt(document.getElementById('answerInput').value);
+            const correctAnswer = roomQuestions[currentQuestionIndex].answer;
+            const feedback = document.getElementById('feedback');
+            
+            totalQuestions++;
+
+            if (userAnswer === correctAnswer) {
+                correctAnswers++;
+                roomCorrectCount++;
+                feedback.textContent = '✓ Correct! Well done!';
+                feedback.className = 'feedback correct';
+                
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    
+                    if (currentQuestionIndex >= 5) {
+                        // Check if all 5 answers were correct
+                        if (roomCorrectCount === 5) {
+                            showDoorOpen();
+                        } else {
+                            showRoomFailed();
+                        }
+                    } else {
+                        displayQuestion();
+                    }
+                }, 1000);
+            } else {
+                feedback.textContent = `✗ Not quite! The answer is ${correctAnswer}.`;
+                feedback.className = 'feedback incorrect';
+                
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    
+                    if (currentQuestionIndex >= 5) {
+                        // Room failed - didn't get all correct
+                        showRoomFailed();
+                    } else {
+                        displayQuestion();
+                    }
+                }, 2000);
+            }
+        }
+
+        function showDoorOpen() {
+            stopTimer();
+            const container = document.querySelector('.question-container');
+            container.innerHTML = '<div class="door-animation">🚪➡️🎉</div><h2 style="text-align:center; color:#28a745;">Door Unlocked! Perfect Score!</h2><p style="text-align:center; color:#555;">Moving to next room...</p>';
+            
+            setTimeout(() => {
+                currentRoom++;
+                if (currentRoom > 10) {
+                    showEndScreen();
+                } else {
+                    // Restore the container HTML first
+                    container.innerHTML = `
+                        <div class="question" id="question"></div>
+                        <input type="number" id="answerInput" class="answer-input" placeholder="Enter your answer" onkeypress="handleEnter(event)">
+                        <button class="btn" onclick="checkAnswer()">Submit Answer</button>
+                        <div class="feedback" id="feedback"></div>
+                    `;
+                    // Then load the new room
+                    loadRoom();
+                }
+            }, 2000);
+        }
+
+        function showRoomFailed() {
+            stopTimer();
+            const container = document.querySelector('.question-container');
+            container.innerHTML = `
+                <div style="text-align:center; font-size:3em; margin:20px 0;">🔒</div>
+                <h2 style="text-align:center; color:#dc3545;">Door Still Locked!</h2>
+                <p style="text-align:center; color:#555; font-size:1.2em;">You got ${roomCorrectCount} out of 5 correct.</p>
+                <p style="text-align:center; color:#555; font-size:1.2em;">You need ALL 5 answers correct to unlock the door!</p>
+                <p style="text-align:center; color:#555; font-size:1.1em; margin-top:20px;">Let's try this room again! 💪</p>
+            `;
+            
+            setTimeout(() => {
+                // Restore the container HTML
+                container.innerHTML = `
+                    <div class="question" id="question"></div>
+                    <input type="number" id="answerInput" class="answer-input" placeholder="Enter your answer" onkeypress="handleEnter(event)">
+                    <button class="btn" onclick="checkAnswer()">Submit Answer</button>
+                    <div class="feedback" id="feedback"></div>
+                `;
+                // Reload the same room with new questions
+                loadRoom();
+            }, 3000);
+        }
+
+        function showTimeUp() {
+            const container = document.querySelector('.question-container');
+            container.innerHTML = `
+                <div style="text-align:center; font-size:3em; margin:20px 0;">⏰</div>
+                <h2 style="text-align:center; color:#ff6b6b;">Time's Up!</h2>
+                <p style="text-align:center; color:#555; font-size:1.2em;">You ran out of time for this room.</p>
+                <p style="text-align:center; color:#555; font-size:1.2em;">You answered ${currentQuestionIndex} out of 5 questions.</p>
+                <p style="text-align:center; color:#555; font-size:1.1em; margin-top:20px;">Don't worry! Let's try again! ⚡</p>
+            `;
+            
+            setTimeout(() => {
+                // Restore the container HTML
+                container.innerHTML = `
+                    <div class="question" id="question"></div>
+                    <input type="number" id="answerInput" class="answer-input" placeholder="Enter your answer" onkeypress="handleEnter(event)">
+                    <button class="btn" onclick="checkAnswer()">Submit Answer</button>
+                    <div class="feedback" id="feedback"></div>
+                `;
+                // Reload the same room with new questions
+                loadRoom();
+            }, 3000);
+        }
+
+        function showEndScreen() {
+            const endTime = Date.now();
+            const timeTaken = Math.round((endTime - startTime) / 1000);
+            const minutes = Math.floor(timeTaken / 60);
+            const seconds = timeTaken % 60;
+            const accuracy = Math.round((correctAnswers / totalQuestions) * 100);
+
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+            
+            document.getElementById('stats').innerHTML = `
+                <p>📊 <strong>Your Stats:</strong></p>
+                <p>✅ Correct Answers: ${correctAnswers} out of ${totalQuestions}</p>
+                <p>🎯 Accuracy: ${accuracy}%</p>
+                <p>⏱️ Time Taken: ${minutes}m ${seconds}s</p>
+                <p>🏆 Rooms Completed: 10/10</p>
+            `;
+        }
+
+        function restartGame() {
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        function handleEnter(event) {
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        }
+    </script>
+</body>
+</html>
